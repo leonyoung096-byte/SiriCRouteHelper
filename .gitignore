@@ -1,37 +1,6 @@
-# Theos
-.theos/
-_/
-obj/
-packages/
-*.deb
-
-# Xcode
-*.xcodeproj/
-*.xcworkspace/
-xcuserdata/
+build/
 DerivedData/
-*.pbxuser
-*.mode1v3
-*.mode2v3
-*.perspectivev3
-!default.pbxuser
-!default.mode1v3
-!default.mode2v3
-!default.perspectivev3
-
-# macOS
+*.xcuserstate
+xcuserdata/
+SiriCRouteHelper.xcodeproj/
 .DS_Store
-.AppleDouble
-.LSOverride
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# Build artifacts
-output/
-*.o
-*.dylib.dSYM/

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Placeholder App Group. Replace with a group your signing
+	     certificate / provisioning profile actually carries.
+	     GestaltX requires app + share extension to share one common
+	     App Group; this first version has no extension and does not
+	     use the group at runtime. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.example.siricroutehelper</string>
+	</array>
+</dict>
+</plist>
