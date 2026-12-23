@@ -81,3 +81,5 @@ ipa/                              ← 以此目录为 GitHub 仓库根
 本目录即覆盖后的仓库根，目标仓库 leonyoung096-byte/VCam。
 要删除的旧文件清单、要新增的全部文件清单与覆盖步骤见
 `VCAM-OVERWRITE.md`；多轮测试修改记录见 `ITERATION-LOG.md`。
+
+<!-- build retry 2026-12-23 -->
