@@ -1,85 +1,122 @@
-# SiriCRouteHelper — C 档实验助手（IPA 工程）
+<p align="center">
+  <img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="GestaltX" width="112" height="112">
+</p>
 
-**目的：解决老机型无法使用 GPT 拓展、卡在 Siri AI 测试名单/waitlist 的问题。**
-对象是 iPhone 11（iOS 18.4.1）与美版 iPhone 14 Pro（iOS 27.x）这类已强开新 Siri 界面/跑马灯、但原生 GPT 拓展链接不到的机器。本 App 是 C 档实验的配套工具：记录每组单变量实验的 waitlist 状态与 GPT 拓展链接结果、分析小火箭日志、导出报告回传。**waitlist 消失、入口出现、模型下载完成都不算成功，必须原生 GPT 拓展真回答才算。**
+<h1 align="center">GestaltX</h1>
 
-第一版只做只读诊断，不写 MobileGestalt、不注入进程、不声称能绕过服务器校验。写入实验仍按 C 档实验计划用 GestaltX/Nugget 手动做（计划文件不在本仓库内）。
+[![Version](https://img.shields.io/badge/version-1.2.4-blue)](https://github.com/huamidev/GestaltX)
+[![Platform](https://img.shields.io/badge/iOS-26.0%20%7C%2027.4%20Beta-black?logo=apple)](#compatibility)
+[![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huamidev/GestaltX)
+[![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
-## 功能（底部五标签）
+[English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md) · [한국어](README_KO.md) · [Türkçe](README_TR.md)
 
-1. **设备** — 机型标识/系统/地区/语言，Apple Intelligence 入口自检清单（入口、跑马灯、GPT 入口、Downloading、Face ID、听写、美国出口），模型占用手填。设置项保留英文原名对照（Settings > Apple Intelligence & Siri / ChatGPT / Join Waitlist）。
-2. **Gestalt** — MobileGestalt 只读查看：尝试直读系统缓存（沙盒预期无权限，错误原文显示），或导入 GestaltX/Nugget 导出的 plist 解析 Region Code / Sales Region / generative flag / SiriMode / ProductType / Board / CacheUUID；另有原值记录表手填导出。
-3. **向导** — G0–G9 / N0–N6 实验组逐组打勾、填结果；每组单独记录 **waitlist 状态**（Join Waitlist 是否出现、点了之后状态、模型下载量变化）与 **GPT 拓展链接结果**；固定测试题一键复制；报告预览/分享。
-4. **日志** — 导入小火箭 PacketTunnel 日志文本，本地解析 guzzoni/mask-api/apple-relay、连接时长、断开原因；判定逻辑由 C 档日志分析脚本改写为 Swift，含自测样例一键载入。
-5. **安全** — 备份/回滚清单、Face ID 风险、签名说明、停止条件。
+A MobileGestalt editor for iPhone and iPad. Developed by [huamidev](https://github.com/huamidev).
 
-报告导出：向导页「预览并导出报告」生成 Markdown（设备、自检、Gestalt 记录、实验组结果、waitlist 与 GPT 链接表、安全清单、最近日志分析），ShareLink 分享/保存。
+Fork of [huami1314/GestaltX](https://github.com/huami1314/GestaltX) (GPL-3.0). Fork changes: Siri AI Preset section in Intelligence (Apply/Revert), `applySiriPreset()` / `revertSiriPreset()` in GestaltManager. All other features unchanged.
 
-## UI 参考
+## Features
 
-界面直接参考现有工具的设计语言：GestaltX / Nugget / WorkTweaks 那种 iOS 原生设置风——分组列表（Form/List）、开关、底部标签栏、系统色深浅色自适应、卡片式状态头。只参考布局与交互习惯，**没有复制任何图片素材或整段代码**；图标为本工程自绘生成。GestaltX 为 GPL-3.0（https://github.com/huami1314/GestaltX），本工程代码自写，未引用其代码；若将来 fork/引用 GestaltX/Splork/hotd0g 代码，分发必须履行 GPL-3.0 义务（保留许可证、开源对应源码）。
+| Category | Presets and tools |
+| --- | --- |
+| Display | Dynamic Island capability and layout, Always-On Display, AOD Vibrancy, high-luminance AOD, AOD flipbook, HDR photo display, wallpaper parallax, Liquid Glass low-power rendering, experimental PWM and DisplayPort flags |
+| Device | Model name, boot/shutdown chime, charge limit, tap to wake, Camera Control settings, Action Button settings, Collision SOS, Audio Mix, Spatial FaceTime audio, and Remove CH/A Restriction (green-tea / not-green-tea cache flags; can be used to attempt force-enabling Siri AI / Apple Intelligence and removing eSIM addition limits) |
+| iPad | Apple Pencil settings, Stage Manager capability, iPad app compatibility |
+| Intelligence | Independent region-code options, Apple Intelligence capability flag, on-device Siri, Audio Intelligence, Personal Translator, Photos Clean Up, Handwriting Synthesis, always-listening Hey Siri, and sales-region options for activation attempts on China-mainland devices |
+| Advanced | Apple internal feature flags, the system-wide InternalBuild flag with explicit enable confirmation, internal settings bundle, Security Research Device flag |
+| Field editor | Read, search, add, edit, and remove `CacheExtra` fields; local plist import/export; String, Integer, Real, Boolean, Data, Date, Array, and Dictionary values |
+| Changes | Automatic reading and manual re-read, staged before/after review, verified writes, per-preset restore |
+| Backups | Automatic initial backup before device editing, backup before every write, original-value records; open, export, restore, and delete |
+| Logs & respring | Actual exploit-stage logs and manual NeoSpring respring |
 
-## 工程结构
+Usually, changing the region code is enough to try enabling AI; there is no need to change Sales Region. Selecting United States for Region Code sets `RegionCode` to `LL` and keeps the sales-region suffix. You can also choose China (Mainland), Hong Kong, Taiwan, Japan or the United Kingdom. Sales Region and Region Code can be applied together: the sales suffix follows Sales Region, while the code follows Region Code.
 
-```
-ipa/                              ← 以此目录为 GitHub 仓库根
-├── project.yml                   XcodeGen 工程描述
-├── .github/workflows/build-ipa.yml
-├── SiriCRouteCore/               Swift Package（纯 Foundation，可 swift test）
-│   ├── Sources/SiriCRouteCore/    LogAnalyzer / GestaltPlist / 实验模型 / 报告生成
-│   └── Tests/                    单元测试（与 Python 版自测同口径）
-├── SiriCRouteHelper/             SwiftUI App（iOS 17+，覆盖 11 的 18.4.1 与 14 Pro 的 27.x）
-│   ├── Views/                    设备/Gestalt/向导/日志/安全
-│   ├── Models/                   状态持久化、设备信息
-│   └── SiriCRouteHelper.entitlements
-└── scripts/static_check.py       Linux 静态自查
-```
+*If you previously changed Sales Region, restore your device’s original sales region and apply it first.*
 
-## 怎么在 GitHub 上构建未签名 IPA
+Disabling a preset or using its Revert button restores the recorded original values and types. Keys that were originally absent are removed. If an older change has no original record, use Remove Added Fields only when you know those fields were added.
 
-本地开发机是 Linux，没有 Xcode，**没有在此编译出 IPA**，不要把本目录当成已验证可装的包。构建走 GitHub Actions：
+Presets modify capability flags; actual effects depend on the device and OS. China-mainland devices can use the Apple Intelligence and region options to attempt activation; availability also depends on the model, OS version, and Apple services.
 
-1. 把本目录（`ipa/`）作为仓库根推到 GitHub（私有仓库也可以，macOS runner 分钟计费注意）。
-2. Actions 页手动运行 **Build unsigned IPA**（或 push 到 main 自动触发）。
-3. workflow 在 `macos-15` runner 上：`swift test` 跑核心单元测试 → 装 XcodeGen 生成工程 → `xcodebuild build -sdk iphoneos CODE_SIGNING_ALLOWED=NO` → ad-hoc 签名嵌入 entitlements（供 SideStore/AltStore 识别，参考 GestaltX 分发 IPA 做法）→ 打包 `Payload/*.app` 为 `SiriCRouteHelper-unsigned.ipa` → 上传 artifact（保留 14 天）。
-4. 下载 artifact，得到未签名 IPA，再签名安装（见下）。
+### Apple Intelligence, Face ID and dictation
 
-若把工程放进已有仓库的子目录，workflow 里的路径要相应改（GitHub 只认仓库根 `.github/workflows/`）。
+The [YumEdit 1.2.1 approach](https://github.com/H4CNPE/YumEdit/tree/v1.2.1) avoids spoofing the product, board and CPU. In Intelligence, **Apple Intelligence Capability** sets the generative-model flag to `1`, while the separate **Siri AI Mode** preset sets `SiriMode` to `2`. Neither changes hardware identity nor the device-specific On-Device Siri capability. These are experimental flags, not a guarantee of resource downloads or working Apple Intelligence. YumEdit later replaced this activation approach with an experimental two-stage workflow; GestaltX does not implement temporary hardware spoofing.
 
-## 怎么签名安装
+If a previous hardware spoof broke Face ID or dictation, choose an original device backup in **Backups → Restore Hardware Identity**. Alternatively, import a verified original plist and use **Intelligence → Restore Hardware Identity**. Save or discard pending changes first. Recovery requires a verified same-device backup with the same `CacheData`, `CacheUUID` and cache version, whose product and board match the kernel-reported hardware. It restores only product, board, CPU and the original regulatory model number, preserving current AI, Siri, region and unrelated settings. Unlike YumEdit's region activation, recovery does not substitute a US regulatory model. Missing, incompatible or already-spoofed backups are rejected; original hardware values are never guessed.
 
-- **免费 Apple ID + SideStore/AltStore/Sideloadly**：导入未签名 IPA 用自己的 Apple ID 重签安装，约 7 天过期需续签；免费 ID 能装的 App 数量有限。第一版是普通沙盒 App，这样签就能跑全部功能（直读 Gestalt 缓存本来就预期失败，导入 plist 不受影响）。
-- **App Group**：entitlements 里 `group.com.example.siricroutehelper` 是占位。GestaltX 的要求是证书与描述文件带至少一个可用 App Group、主 App 与分享扩展共用同一组；本 App 第一版无扩展、运行时不用 App Group。将来加分享扩展或写入功能时，必须换成你证书里真实存在的 App Group（指定 ID 证书），免费 ID 能否拿到以签名工具实际结果为准，不要假设。
-- **Bundle ID**：`com.example.SiriCRouteHelper` 是占位，签名时按你的证书改（SideStore 通常会自动改）。
-- **LiveContainer**：本 App 是普通 App，放 LiveContainer 能跑但没必要。注意 Splork 本体不要在 LiveContainer 里运行（会破坏其 App Group 容器）；GestaltX 1.2.3 有条件支持 LiveContainer（iOS 27.3+ 需额外空 App Group）。
-- **iOS 27.3+ 写入路线**（下一版才涉及）：Splork 要求 App Group，hotd0g 连接还需 `com.apple.developer.siri` 或 VoiceShortcuts mach-lookup exception；这些不是免费 ID 随便能签的 entitlement。
+Recovery currently recognizes iPhone 11 through iPhone 15/15 Plus (including the second- and third-generation SE), checking the original CPU against the known chip for the physical product. Other products are rejected rather than guessing their chip. A backup is created before writing and the complete result is verified. **Fully restart the device, then test Face ID, dictation and Apple Intelligence.** This recovery addresses hardware-spoofing damage, not every possible Face ID fault; device-level behavior still requires testing on affected hardware.
 
-## 为什么第一版只读、不写 MobileGestalt
+## Compatibility
 
-1. 写入需要 hotd0g/Splork/worse_query 通道 + 带 App Group（27.3+ 还要 Siri entitlement）的签名，权限没在真机验证前写进去只会误导。
-2. 写错标记/硬件身份可能掉 Face ID、听写失效、需恢复设备；先把记录、日志、报告这条证据链跑通，G0 基线先拿到。
-3. 现有工具 GestaltX（14 Pro）/Nugget（11）已经能写，本 App 不重复造写入，先补它们没有的 waitlist/GPT 链接记录与日志判定。
+Supports **iOS / iPadOS 26.0 – 27.4 Beta**. On iOS 26 and 27.0–27.2 the MobileGestalt cache uses the legacy App Group container query; iOS 27.3+ uses the hotd0g/splork parent grant plus single-group race. Powered by [worse_query](https://github.com/forcequitOS/worse_query) and [hotd0g](https://github.com/lostfnm/hotd0g). **worse_query only works on iOS / iPadOS 27.3 beta 1 and earlier; 27.3 beta 2 and later use the hotd0g/splork route for MobileGestalt access.** Available features depend on the device and OS; local plist editing is also supported.
 
-下一版写入功能需要先验证：① 签名证书确实带可用 App Group（及 27.3+ 的 Siri entitlement）；② Splork 通道在目标机型/iOS 上能读到 MG cache（先只读验证，再谈写）；③ 原始备份导出与逐键回滚在真机演练过；④ Face ID/听写恢复路径确认。满足后才加写入，且默认关、逐项确认。
+Signing requires a certificate and provisioning profile with at least one usable App Group. Sign the app and its embedded share extension with at least one **common App Group**, and keep the extension when re-signing. Both processes detect their actual signed App Groups at runtime. Distributed IPAs carry ad-hoc signatures with these entitlements embedded so SideStore and AltStore can detect them when re-signing; they are not signed with a developer certificate.
 
-## 静态自查结果
+> **LiveContainer:** GestaltX 1.2.4 supports LiveContainer safely. On iOS 27.3 and later, LiveContainer needs at least one additional non-active, empty App Group (the default SideStore + AltStore entitlement pair usually provides one if the other store is unused; otherwise sign LiveContainer with an extra unused App Group). GestaltX never touches LiveContainer's active App Group; if no safe extra group exists, MG access is blocked. On iOS 27.2 and earlier the legacy `Library/Caches`-only route is used. With only one App Group, use the standalone GestaltXHelper token flow or install GestaltX standalone.
 
-在 Linux 上运行 `python3 scripts/static_check.py`（文件完整性、YAML/plist 解析、Swift 括号平衡、Swift 与 Python 判定文案一致、waitlist 目标文案存在）。结果见下方「自查记录」；这不等于编译通过，编译以 GitHub Actions 的 `swift test` + `xcodebuild` 为准。
+## Download
 
-### 自查记录
+Download the IPA from [Releases](https://github.com/huamidev/GestaltX/releases/latest).
+Some users report incomplete downloads with Safari on iOS 27. If the file is
+reported as damaged or cannot be extracted, download it again; several attempts
+may be needed. Try another browser if it persists. The cause has not been confirmed.
 
-2026-12-23 多轮迭代后在 Linux 运行 `python3 scripts/static_check.py` 与 `python3 scripts/logic_check.py`：均 PASS（必需文件齐全含 ITERATION-LOG/VCAM-OVERWRITE；project.yml scheme/部署版本/sources 排除项校验；workflow 引号 on、只读权限、concurrency、失败日志；图标 1024×1024 RGB 无 alpha；Swift 括号平衡；判定文案一致；域名最长匹配、Gestalt bool、报告转义、容错解码等逻辑镜像验证）。详见 `ITERATION-LOG.md`。本地无 Swift/Xcode，未编译、未生成 IPA；真编译以 GitHub Actions 为准。
+## Import a plist
 
-## 第一版能测什么 / 不能测什么
+In Files or another app, select a MobileGestalt plist, tap **Share**, and choose **GestaltX**. The share extension reads the supplied file and hands it to the app through the shared App Group. Return to GestaltX if it does not open automatically. The app checks a device-bound proof from a GestaltX export, or at least two unique identifiers obtained from this device, then asks you to confirm the import. Files that cannot be verified are rejected. Previously imported files are never used as the reference for device identity.
 
-能测：App 能否签名安装打开；设备信息是否正确；导入 GestaltX 导出的 plist 能否解析关键键；向导记录/waitlist 表/报告导出是否完整；日志分析对真实 PacketTunnel 日志的判定是否与电脑上 Python 版一致。
+Some original plists contain no unique device identifiers. Export a copy from GestaltX on this device first: its verification key stays in the device-only Keychain and is never included in the file.
 
-不能测：原生 GPT 拓展能否链接成功（那是实验组本身的结果，App 只记录）；直读系统 Gestalt 缓存（沙盒预期失败）；任何写入效果（第一版不写）。
+Shared files are checked at launch and on return to the foreground. Pending edits are preserved until you save or discard them. Confirmed imports open as local documents. **MG Control** supports adding, editing, renaming and deleting typed keys and values. Use **Restore Imported Plist** to restore a verified file to this device; restoration requires a matching system cache layout and an additional confirmation, backs up the current file, and verifies the write. Restart the device afterward.
 
-## 清仓覆盖到现有仓库 VCam
+## Language support
 
-本目录即覆盖后的仓库根，目标仓库 leonyoung096-byte/VCam。
-要删除的旧文件清单、要新增的全部文件清单与覆盖步骤见
-`VCAM-OVERWRITE.md`；多轮测试修改记录见 `ITERATION-LOG.md`。
+GestaltX follows your iOS language settings, with English as the default and fallback. Persian includes right-to-left layout support.
 
-<!-- build retry 2026-12-23 -->
+| Language | Locale |
+| --- | --- |
+| English | `en` |
+| 简体中文 — Simplified Chinese | `zh-Hans` |
+| 繁體中文（台灣）— Traditional Chinese (Taiwan) | `zh-Hant-TW` |
+| 繁體中文（香港）— Traditional Chinese (Hong Kong) | `zh-Hant-HK` |
+| Tiếng Việt — Vietnamese | `vi` |
+| Русский — Russian | `ru` |
+| فارسی — Persian | `fa` |
+| 한국어 — Korean | `ko` |
+| Español — Spanish | `es` |
+| 日本語 — Japanese | `ja` |
+| Türkçe — Turkish | `tr` |
+
+## Credits
+
+- [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
+- [lostfnm / Simon Münch — hotd0g](https://github.com/lostfnm/hotd0g)
+- [huami1314 / lostfnm — Splork (hotd0g fork)](https://github.com/huami1314/splork)
+- [YangJiiii / rooootdev — blobswap](https://github.com/YangJiiii/blobswap)
+- [neonmodder123](https://github.com/neonmodder123)
+- [skadz108](https://github.com/skadz108)
+- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring)
+- [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
+- [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
+- [leminlimez — Nugget](https://github.com/leminlimez/Nugget)
+- [rooootdev — mond](https://github.com/rooootdev/mond)
+- [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
+
+## Disclaimer
+
+For security research and educational purposes only. Use only on devices you own or are authorized to manage.
+
+Back up your data before making changes. Modifying MobileGestalt may cause system instability or require a device restore. You are responsible for the changes you apply and the resulting risks.
+
+## License
+
+[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev.
+
+## Star History
+
+<a href="https://www.star-history.com/#huamidev/GestaltX&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date" />
+    <img width="480" alt="GestaltX Star History" src="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date" />
+  </picture>
+</a>
